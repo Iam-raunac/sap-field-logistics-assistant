@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAP Field Logistics Assistant</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #18283e; background: #eef3f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 830px; margin: 5vh auto; padding: 24px; }
+    h1 { margin: 0 0 10px; letter-spacing: -.045em; line-height: 1.12; font-size: clamp(2rem, 6vw, 3.2rem); }
+    p { margin: 0 0 24px; color: #43556d; }
+    .panel { background: white; border: 1px solid #cfdae8; border-radius: 16px; padding: clamp(17px, 4vw, 34px); margin-bottom: 20px; }
+    label, h2 { display: block; font-size: 1.08rem; font-weight: 700; margin: 0 0 10px; }
+    form > div, .suggestions { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { min-width: min(100%, 220px); flex: 1; }
+    button, input { font: inherit; padding: 10px 12px; border: 1px solid #a4b6ce; border-radius: 7px; }
+    button { cursor: pointer; background: #f2f7ff; color: #16395f; }
+    button[type=submit] { background: #114878; color: white; border-color: #114878; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .suggestions { margin-top: 14px; }
+    .suggestions button { font-size: .9rem; }
+    #source { margin-bottom: 10px; font-size: .92rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .94rem/1.65 system-ui, sans-serif; margin: 0 0 12px; }
+    details pre { margin-top: 10px; font-family: ui-monospace, monospace; }
+    summary { cursor: pointer; }
+    a { color: #114878; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SAP Field Logistics Assistant</h1>
+  <p>Find overdue work orders, check maintenance priorities, or look up an order by ID.</p>
+  <section class="panel" aria-label="Work order query">
+    <form id="query">
+      <label for="question">Ask about work orders</label>
+      <div>
+        <input id="question" name="question" required maxlength="600" placeholder="Show overdue work orders at PAT01">
+        <button id="submit" type="submit">Run query</button>
+      </div>
+    </form>
+    <div class="suggestions" aria-label="Sample questions">
+      <button type="button" data-question="Show overdue work orders at PAT01">Overdue at PAT01</button>
+      <button type="button" data-question="Show the top 3 critical work orders">Top 3 critical orders</button>
+      <button type="button" data-question="Look up WO-1004">Look up WO-1004</button>
+    </div>
+  </section>
+  <section class="panel" id="results" aria-live="polite" hidden>
+    <h2>Results</h2>
+    <p id="source"></p>
+    <pre id="answer"></pre>
+    <details id="evidence"><summary>Query criteria and returned records</summary><pre id="json"></pre></details>
+  </section>
+  <a href="/workbench/">SAPUI5 work-order workbench</a> · <a href="/docs">API documentation</a>
+</main>
+<script>
+  const form = document.getElementById("query");
+  const question = document.getElementById("question");
+  const submit = document.getElementById("submit");
+  const results = document.getElementById("results");
+  const source = document.getElementById("source");
+  const answer = document.getElementById("answer");
+  const evidence = document.getElementById("evidence");
+  const json = document.getElementById("json");
+
+  document.querySelectorAll("[data-question]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (submit.disabled) return;
+      question.value = button.dataset.question;
+      form.requestSubmit();
+    });
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!question.value.trim() || submit.disabled) return;
+    submit.disabled = true;
+    results.hidden = false;
+    source.textContent = "";
+    answer.textContent = "Querying work orders…";
+    evidence.hidden = true;
+    try {
+      const response = await fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({question: question.value.trim()})
+      });
+      if (!response.ok) throw new Error("Query failed. Try again or check the service configuration.");
+      const result = await response.json();
+      const dataMode = result.data_source === "sap_odata" ? "SAP OData" : "Demo OData fixtures";
+      source.textContent = dataMode + " · " + (result.router === "llm" ? "LLM tool routing" : "Rule-based routing");
+      answer.textContent = result.answer;
+      json.textContent = JSON.stringify(result.evidence, null, 2);
+      evidence.hidden = result.evidence.length === 0;
+    } catch (error) {
+      answer.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

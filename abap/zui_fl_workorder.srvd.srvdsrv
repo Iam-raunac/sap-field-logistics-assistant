@@ -1,0 +1,4 @@
+@EndUserText.label: 'Field logistics work order API'
+define service ZUI_FL_WORKORDER {
+  expose ZI_FL_WORKORDER as WorkOrders;
+}

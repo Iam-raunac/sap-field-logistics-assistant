@@ -1,0 +1,43 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Work Order',
+  typeNamePlural: 'Work Orders',
+  title: { type: #STANDARD, value: 'OrderId' },
+  description: { value: 'Description' }
+}
+annotate entity ZI_FL_WORKORDER with
+{
+  @UI.facet: [{ id: 'WorkOrderDetails', label: 'Work Order Details',
+                type: #IDENTIFICATION_REFERENCE, purpose: #STANDARD, position: 10 }]
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  OrderId;
+
+  @UI.lineItem: [{ position: 20, importance: #HIGH }]
+  @UI.selectionField: [{ position: 10 }]
+  @UI.identification: [{ position: 20 }]
+  Site;
+
+  @UI.lineItem: [{ position: 30, importance: #MEDIUM }]
+  @UI.identification: [{ position: 30 }]
+  Asset;
+
+  @UI.lineItem: [{ position: 40, importance: #MEDIUM }]
+  @UI.identification: [{ position: 40 }]
+  Description;
+
+  @UI.lineItem: [{ position: 50, importance: #HIGH }]
+  @UI.selectionField: [{ position: 20 }]
+  @UI.identification: [{ position: 50 }]
+  Status;
+
+  @UI.lineItem: [{ position: 60, importance: #HIGH }]
+  @UI.selectionField: [{ position: 30 }]
+  @UI.identification: [{ position: 60 }]
+  Priority;
+
+  @UI.lineItem: [{ position: 70, importance: #HIGH }]
+  @UI.selectionField: [{ position: 40 }]
+  @UI.identification: [{ position: 70 }]
+  DueDate;
+}
